@@ -1,0 +1,155 @@
+﻿@{
+    ViewData["Title"] = "Loại Khóa Học";
+    Layout = "~/Areas/Admin/Views/Shared/_Layout.cshtml";
+}
+
+<h2>Category Management</h2>
+
+<button class="btn btn-success mb-3" onclick="openCreate()">+ Add Category</button>
+
+<table class="table table-bordered" id="tblCategory">
+    <thead class="table-dark">
+        <tr>
+            <th>ID</th>
+            <th>Name</th>
+            <th>Description</th>
+            <th width="150">Action</th>
+        </tr>
+    </thead>
+    <tbody></tbody>
+</table>
+
+<!-- MODAL -->
+<div class="modal fade" id="categoryModal">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 id="modalTitle"></h5>
+                <button class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <input type="hidden" id="categoryId" />
+
+                <div class="mb-3">
+                    <label>Name</label>
+                    <input id="name" class="form-control" />
+                </div>
+
+                <div class="mb-3">
+                    <label>Description</label>
+                    <textarea id="desc" class="form-control"></textarea>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-primary" onclick="save()">Save</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    const api = '/api/categories';
+    let isEdit = false;
+
+    function loadData() {
+        fetch(api)
+            .then(r => r.json())
+            .then(data => {
+                let html = '';
+                data.forEach(c => {
+                    html += `
+                        <tr>
+                            <td>${c.categoryId}</td>
+                            <td>${c.name}</td>
+                            <td>${c.description ?? ''}</td>
+                            <td>
+                                <button class="btn btn-warning btn-sm"
+                                    onclick="openEdit(${c.categoryId})">Edit</button>
+                                <button class="btn btn-danger btn-sm"
+                                    onclick="remove(${c.categoryId})">Delete</button>
+                            </td>
+                        </tr>`;
+                });
+                document.querySelector('#tblCategory tbody').innerHTML = html;
+            });
+    }
+
+    function openCreate() {
+        isEdit = false;
+        document.getElementById('modalTitle').innerText = 'Add Category';
+        document.getElementById('categoryId').value = '';
+        document.getElementById('name').value = '';
+        document.getElementById('desc').value = '';
+        new bootstrap.Modal('#categoryModal').show();
+    }
+
+    function openEdit(id) {
+        isEdit = true;
+        fetch(`${api}/${id}`)
+            .then(r => r.json())
+            .then(c => {
+                document.getElementById('categoryId').value = c.categoryId;
+                document.getElementById('name').value = c.name;
+                document.getElementById('desc').value = c.description ?? '';
+                document.getElementById('modalTitle').innerText = 'Edit Category';
+                new bootstrap.Modal('#categoryModal').show();
+            });
+    }
+
+    // function save() {
+    //     const obj = {
+    //         categoryId: document.getElementById('categoryId').value || 0,
+    //         categoryName: document.getElementById('name').value,
+    //         description: document.getElementById('desc').value
+    //     };
+
+    //     fetch(isEdit ? `${api}/${obj.categoryId}` : api, {
+    //         method: isEdit ? 'PUT' : 'POST',
+    //         headers: { 'Content-Type': 'application/json' },
+    //         body: JSON.stringify(obj)
+    //     }).then(() => {
+    //         bootstrap.Modal.getInstance(
+    //             document.getElementById('categoryModal')).hide();
+    //         loadData();
+    //     });
+    // }
+        function save() {
+        // Lấy giá trị ID, nếu trống thì để là 0
+        const idValue = document.getElementById('categoryId').value;
+
+        const obj = {
+            CategoryId: idValue ? parseInt(idValue) : 0, // Khớp với "public int CategoryId"
+            Name: document.getElementById('name').value,   // Khớp với "public string Name"
+            Description: document.getElementById('desc').value // Khớp với "public string Description"
+        };
+
+        const method = isEdit ? 'PUT' : 'POST';
+        const url = isEdit ? `${api}/${obj.CategoryId}` : api;
+
+        fetch(url, {
+            method: method,
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(obj)
+        })
+        .then(response => {
+            if (response.ok) {
+                const modalElement = document.getElementById('categoryModal');
+                bootstrap.Modal.getInstance(modalElement).hide();
+                loadData();
+            } else {
+                // Nếu vẫn lỗi 400, dòng này sẽ giúp bạn thấy Server chê cái gì
+                response.json().then(err => console.error("Chi tiết lỗi:", err));
+                alert("Có lỗi xảy ra (400 Bad Request) - Hãy kiểm tra Console");
+            }
+        })
+        .catch(error => console.error('Error:', error));
+    }
+
+    function remove(id) {
+        if (!confirm('Delete this category?')) return;
+        fetch(`${api}/${id}`, { method: 'DELETE' })
+            .then(() => loadData());
+    }
+
+    loadData();
+</script>

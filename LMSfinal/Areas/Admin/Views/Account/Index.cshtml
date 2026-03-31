@@ -1,0 +1,93 @@
+﻿@using LMSfinal.Models.DTOs
+@model List<UserWithRoleVM>
+@{
+    ViewData["Title"] = "Quản lí tài khoản";
+    Layout = "~/Areas/Admin/Views/Shared/_Layout.cshtml";
+}
+
+
+<section class="content">
+
+    <!-- Default box -->
+    <div class="card">
+        <div class="card-header">
+            <h3 class="card-title">Danh sách danh mục</h3>
+
+            <div class="card-tools">
+                <a asp-area="Admin" asp-action="CreateAccount" asp-controller="Account" class="btn btn-primary">Thêm mới</a>
+            </div>
+        </div>
+        <div class="card-body">
+            <table class="table table-hover" id="accountTable">
+                <thead>
+                    <tr>
+                        <th>STT</th>
+                        <th>Tên user</th>
+                        <th>Email</th>
+                        <th>tên role  </th>
+                        <th></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @if (Model != null && Model.Any())
+                    {
+                        var i = 1;
+                        foreach (var item in Model)
+                        {
+                            <tr id="trow_@item.User.Id">
+                                <td>@i</td>
+                                <td>@item.User.UserName</td>
+                                <td>@item.User.Email</td>
+                                <td>
+                                    @string.Join(", ", item.Roles)
+                                </td>
+                                <td>
+                                    <a href="/Admin/Account/Edit/@item.User.Id"
+                                       class="btn btn-sm btn-primary">
+                                        Sửa
+                                    </a>
+
+                                    <a href="#"
+                                       data-id="@item.User.Id"
+                                       class="btn btn-sm btn-danger btnDelete">
+                                        Xóa
+                                    </a>
+                                </td>
+                            </tr>
+                            i++;
+                        }
+                    }
+
+                    else
+                    {
+                        <tr>
+                            <td colspan="4">Không có bản ghi nào!!!</td>
+
+                        </tr>
+                    }
+                </tbody>
+            </table>
+
+        </div>
+        <!-- /.card-body -->
+        <div class="card-footer">
+        </div>
+        <!-- /.card-footer-->
+    </div>
+    <!-- /.card -->
+
+</section>
+
+@section Scripts {
+    <script>
+             new DataTable('#accountTable', {
+            layout: {
+                topStart: {
+                    buttons: ['pdf', 'excel']
+                }
+            }
+        });
+
+
+    </script>
+}
